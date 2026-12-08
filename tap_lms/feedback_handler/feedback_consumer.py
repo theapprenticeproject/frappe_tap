@@ -179,6 +179,38 @@ class FeedbackConsumer:
             self.cleanup()
             raise
 
+    def _ensure_db_connection(self, context_label, submission_id=None):
+        """
+        Verify the Frappe DB connection is actually alive before reusing it.
+
+        CR-FIX (2026-12-08): this consumer holds its DB connection open across
+        a time.sleep(5) and, further down, an outbound Glific HTTP call. Both
+        gaps are long enough for something stateful in the network path
+        between this box and Postgres (proxy/NAT/LB — confirmed NOT a
+        Postgres-side idle_in_transaction_session_timeout, which is 0 here)
+        to silently drop the TCP/SSL session. The next frappe.db.sql(...)
+        call on that dead connection then raises psycopg2.InterfaceError:
+        "cursor already closed" on effectively every message.
+
+        This does a cheap SELECT 1 to detect that *before* it's relied upon
+        for real work, and transparently reconnects if it's dead. No
+        transaction is open at the two call sites this is used from (both
+        sit right after a commit, before the next frappe.db.begin()/write),
+        so close()+connect() here cannot orphan or roll back anything.
+        """
+        try:
+            frappe.db.sql("SELECT 1")
+        except Exception as exc:
+            frappe.logger().warning(
+                f"DB connection dead ({context_label}) for submission "
+                f"{submission_id}: {type(exc).__name__}: {exc}. Reconnecting."
+            )
+            try:
+                frappe.db.close()
+            except Exception:
+                pass
+            frappe.connect()
+
     def process_message(self, ch, method, properties, body):
         """Process incoming feedback message with improved error handling"""
         message_data = None
@@ -258,8 +290,17 @@ class FeedbackConsumer:
             self.processor.update_submission(message_data)
             frappe.db.commit()
 
+            # CR-FIX (2026-12-08): verify/reconnect before the sleep-gated
+            # queries below, which is the first place the connection has been
+            # observed to come back dead.
+            self._ensure_db_connection("post-commit, pre-sleep", submission_id)
+
             if not self._is_feedback_requested(submission_id):
                 time.sleep(5)
+
+            # CR-FIX (2026-12-08): the sleep above is a second gap long enough
+            # for the connection to die; re-check before the next DB call.
+            self._ensure_db_connection("post-sleep", submission_id)
 
             if self._is_feedback_requested(submission_id):
                 notification_student_id = (
@@ -298,7 +339,14 @@ class FeedbackConsumer:
                     "committing claim before Glific trigger"
                 )
                 frappe.db.commit()
+
+                # CR-FIX (2026-12-08): trigger_feedback_flow makes an outbound
+                # HTTP call to Glific that can run long; re-check the
+                # connection afterward, before anything else in this method
+                # (currently just the ack below, but this guards whatever
+                # runs after it next) relies on frappe.db again.
                 self.trigger_feedback_flow(submission_id, message_data)
+                self._ensure_db_connection("post-glific-trigger", submission_id)
             else:
                 frappe.db.commit()
                 frappe.logger().info(
@@ -314,7 +362,27 @@ class FeedbackConsumer:
 
         except Exception as e:
             # Rollback database transaction
-            frappe.db.rollback()
+            try:
+                frappe.db.rollback()
+            except Exception as rollback_exc:
+                # CR-FIX (2026-12-08): if the connection is already dead, the
+                # rollback itself throws cursor already closed / InterfaceError,
+                # which used to mask the original error and leave the
+                # connection dead for every step below (including the
+                # Error Log write and the republish/mark-failed path at the
+                # bottom of this block). Reconnect here so the rest of this
+                # except block — which is the durability path for a failed
+                # message — can still run.
+                frappe.logger().warning(
+                    f"frappe.db.rollback() failed for submission {submission_id} "
+                    f"(connection likely already dead): "
+                    f"{type(rollback_exc).__name__}: {rollback_exc}. Reconnecting."
+                )
+                try:
+                    frappe.db.close()
+                except Exception:
+                    pass
+                frappe.connect()
 
             error_msg = str(e)
             frappe.logger().error(f"Error processing submission {submission_id}: {error_msg}")
@@ -553,48 +621,6 @@ class FeedbackConsumer:
         except Exception as glific_error:
             frappe.logger().warning(f"Glific notification failed for {submission_id}: {str(glific_error)}")
             # Continue processing - notification failure shouldn't fail the entire message
-
-    # def _update_sp_state(self, submission_id, message_data):
-    #     """
-    #     Summer Program hook: advance PE state from submitted_awaiting_feedback
-    #     to feedback_ready (T12) after AI feedback is processed.
-
-    #     This is non-critical — if it fails, pe_dispatcher's handle_feedback_timeout
-    #     will catch it within 1-4 hours as a safety net.
-
-    #     The Glific notification is sent after this hook commits, so callbacks
-    #     from the feedback flow can read the updated ProgramEnrollment state.
-    #     """
-    #     try:
-    #         from tap_lms.summer_program.feedback_consumer_hook import on_feedback_ready
-
-    #         student_id = message_data.get("student_id")
-    #         result = on_feedback_ready(submission_id, student_id)
-
-    #         if result.get("status") == "transitioned":
-    #             frappe.logger().info(
-    #                 f"[SP] feedback_ready transition done for PE {result.get('pe')}"
-    #             )
-    #         elif result.get("status") == "error":
-    #             frappe.logger().warning(
-    #                 f"[SP] Hook returned error for {submission_id}: {result.get('message')}"
-    #             )
-    #         return result
-    #     except ImportError as e:
-    #         # CR-026: an ImportError here is almost never "SP module not
-    #         # installed" (it is) — it is a STALE module cache in this
-    #         # long-running consumer. Surface it instead of skipping silently so
-    #         # it is not mistaken for a benign no-op. Re-raise so process_message
-    #         # logs it durably and the message is NACKed (not silently acked).
-    #         frappe.logger().error(
-    #             f"[SP] ImportError resolving on_feedback_ready for {submission_id}: "
-    #             f"{str(e)} — consumer likely needs a restart (stale module cache)."
-    #         )
-    #         raise
-    #     except Exception as e:
-    #         frappe.logger().warning(f"[SP] State update failed for {submission_id}: {str(e)}")
-    #         # Re-raise so process_message logs it but continues
-    #         raise
 
     def send_glific_notification(self, message_data: Dict):
         """Send feedback notification via Glific with proper error handling.
