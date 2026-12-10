@@ -4,10 +4,15 @@ Handles text-to-speech conversion and GCS upload for feedback audio.
 """
 import os
 import frappe
-from tap_lms.feedback_handler.audio.audio_helpers import generate_speech_file
+from tap_lms.feedback_handler.audio.audio_helpers import get_tts_settings, synthesize_speech
 from tap_lms.utils.gcs_client import upload_audio_feedback_to_gcs
 
 GCS_SETTINGS_NAME = "cloud-file-storage-481507-Public"
+
+
+def _resolve_gcs_settings_name() -> str:
+    configured = (getattr(get_tts_settings(), "gcs_settings_name", "") or "").strip()
+    return configured or GCS_SETTINGS_NAME
 
 
 def get_language_code(language_name: str) -> str:
@@ -20,10 +25,13 @@ def get_language_code(language_name: str) -> str:
         "Hindi": "hi",
         "Punjabi": "pa",
         "Marathi": "mr",
-        "Kannada": "ka",
+        "Kannada": "kn",
+        "en": "en",
         "hi": "hi",
         "pa": "pa",
         "mr": "mr",
+        "kn": "kn",
+        "ka": "kn",
     }
     
     # Normalize the input (case-insensitive)
@@ -73,12 +81,8 @@ def generate_feedback_audio(
     if not submission_id:
         raise ValueError("Submission ID is required")
     
-    # Convert language name to language code
-    langcode = get_language_code(language_name)
-    
-    # Create temporary filename
-    original_filename = f"feedback_{submission_id}.mp3"
-    
+    filename_stem = f"feedback_{submission_id}"
+
     # Create temporary directory for audio file
     try:
         temp_dir = frappe.get_site_path("private", "tmp", "feedback_audio")
@@ -86,16 +90,22 @@ def generate_feedback_audio(
         # Fallback for when running outside Frappe context
         temp_dir = os.path.join(os.path.expanduser("~"), ".frappe_tmp", "feedback_audio")
     os.makedirs(temp_dir, exist_ok=True)
-    
-    local_audio_path = os.path.join(temp_dir, original_filename)
-    
+
+    local_audio_path = None
+
     try:
-        # Generate speech file
         frappe.logger().info(
-            f"Generating audio for submission {submission_id} in language {langcode}"
+            f"Generating audio for submission {submission_id} in language {language_name}"
         )
-        generate_speech_file(text, langcode, local_audio_path, tone)
-        
+        local_audio_path = synthesize_speech(
+            text=text,
+            language_name=language_name,
+            output_dir=temp_dir,
+            filename_stem=filename_stem,
+            tone=tone,
+        )
+        uploaded_filename = os.path.basename(local_audio_path)
+
         # Upload to GCS
         frappe.logger().info(
             f"Uploading audio to GCS for submission {submission_id}"
@@ -103,21 +113,21 @@ def generate_feedback_audio(
         public_url = upload_audio_feedback_to_gcs(
             local_audio_path,
             submission_id,
-            original_filename,
-            GCS_SETTINGS_NAME,
+            uploaded_filename,
+            _resolve_gcs_settings_name(),
         )
-        
+
         return public_url
-        
+
     except Exception as e:
         frappe.logger().error(
             f"Error generating feedback audio for submission {submission_id}: {str(e)}"
         )
         raise frappe.ValidationError(f"Failed to generate feedback audio: {str(e)}")
-    
+
     finally:
         # Clean up local file after upload
-        if os.path.exists(local_audio_path):
+        if local_audio_path and os.path.exists(local_audio_path):
             try:
                 os.remove(local_audio_path)
                 frappe.logger().info(

@@ -1,0 +1,69 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:{#####}",
+ "creation": "2026-12-08 16:45:00.000000",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "language",
+  "language_code",
+  "voice_id",
+  "model_id",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "description": "Language name or code (e.g., English, Hindi, Marathi, Punjabi, Kannada).",
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Language",
+   "reqd": 1
+  },
+  {
+   "description": "Optional provider-specific language code override (e.g., hi, hi-IN, mr-IN). Leave blank to use the provider default mapping.",
+   "fieldname": "language_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Language Code"
+  },
+  {
+   "description": "Provider voice ID or speaker name (e.g., Y8AULI9gwzMzFX41r7IP for ElevenLabs, Shivani for Gnani).",
+   "fieldname": "voice_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Voice ID / Speaker",
+   "reqd": 1
+  },
+  {
+   "description": "Optional per-language model override (e.g., eleven_v3, timbre-v3.0). Leave blank to use the provider default model.",
+   "fieldname": "model_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Model Override"
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-08 16:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tap Lms",
+ "name": "TTS Voice Mapping",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

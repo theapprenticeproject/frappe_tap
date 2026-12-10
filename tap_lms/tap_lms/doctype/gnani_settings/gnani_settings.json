@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-08 16:45:00.000000",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "api_key",
+  "api_url",
+  "defaults_section",
+  "default_model",
+  "default_voice",
+  "column_break_1",
+  "audio_container",
+  "sample_rate",
+  "encoding",
+  "timeout_seconds",
+  "voices_section",
+  "voices"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable Gnani TTS"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "Gnani API Key",
+   "mandatory_depends_on": "eval:doc.enabled"
+  },
+  {
+   "default": "https://api.vachana.ai/api/v1/tts/inference",
+   "description": "Gnani Vachana TTS REST inference endpoint.",
+   "fieldname": "api_url",
+   "fieldtype": "Data",
+   "label": "Inference API URL"
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Model & Audio Defaults"
+  },
+  {
+   "default": "timbre-v3.0",
+   "description": "Default Gnani TTS model (e.g., timbre-v3.0, timbre-v2.5).",
+   "fieldname": "default_model",
+   "fieldtype": "Data",
+   "label": "Default Model"
+  },
+  {
+   "default": "Shivani",
+   "description": "Fallback voice/speaker name when a language has no row in Per-Language Voices.",
+   "fieldname": "default_voice",
+   "fieldtype": "Data",
+   "label": "Default Voice"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "mp3",
+   "description": "Audio container requested in audio_config.container.",
+   "fieldname": "audio_container",
+   "fieldtype": "Select",
+   "label": "Audio Container",
+   "options": "mp3\nwav\nogg"
+  },
+  {
+   "default": "48000",
+   "description": "Output sample rate in Hz requested in audio_config.sample_rate.",
+   "fieldname": "sample_rate",
+   "fieldtype": "Select",
+   "label": "Sample Rate (Hz)",
+   "options": "48000\n24000\n16000\n8000"
+  },
+  {
+   "default": "",
+   "description": "Optional audio_config.encoding value (e.g., linear_pcm for wav). Leave blank for container default.",
+   "fieldname": "encoding",
+   "fieldtype": "Data",
+   "label": "Audio Encoding (Optional)"
+  },
+  {
+   "default": "30",
+   "description": "HTTP request timeout in seconds.",
+   "fieldname": "timeout_seconds",
+   "fieldtype": "Int",
+   "label": "Request Timeout (Seconds)"
+  },
+  {
+   "fieldname": "voices_section",
+   "fieldtype": "Section Break",
+   "label": "Per-Language Voices"
+  },
+  {
+   "description": "Per-language voice, language-code, and model overrides. Enabled rows override Default Voice / Default Model.",
+   "fieldname": "voices",
+   "fieldtype": "Table",
+   "label": "Voices",
+   "options": "TTS Voice Mapping"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-08 16:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tap Lms",
+ "name": "Gnani Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
