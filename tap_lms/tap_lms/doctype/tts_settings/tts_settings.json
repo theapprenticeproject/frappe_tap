@@ -21,21 +21,20 @@
    "label": "Enable TTS"
   },
   {
-   "default": "ElevenLabs",
-   "description": "Primary TTS provider used to generate feedback audio.",
+   "default": "",
+   "description": "Primary TTS provider record used to generate feedback audio. Leave blank to fall back to ElevenLabs Settings.",
    "fieldname": "provider",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Active TTS Provider",
-   "options": "ElevenLabs\nGnani",
-   "reqd": 1
+   "options": "TTS Provider"
   },
   {
    "default": "",
-   "description": "Optional fallback provider used if the primary provider fails.",
+   "description": "Optional fallback TTS provider record used if the primary provider fails.",
    "fieldname": "fallback_provider",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Fallback TTS Provider",
-   "options": "\nElevenLabs\nGnani"
+   "options": "TTS Provider"
   },
   {
    "description": "Optional GCS Settings record for uploaded feedback audio. Leave blank to use the default (cloud-file-storage-481507-Public).",

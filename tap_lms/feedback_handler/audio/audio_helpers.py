@@ -28,9 +28,19 @@ def get_tts_settings():
 
 
 def get_tts_provider(provider_name: str | None = None):
-	"""Instantiate a TTS provider adapter by name or from TTS Settings."""
+	"""Instantiate a TTS provider adapter from a TTS Provider record or legacy settings."""
 	if not provider_name:
 		provider_name = getattr(get_tts_settings(), "provider", None) or DEFAULT_TTS_PROVIDER
+
+	if hasattr(frappe, "db") and frappe.db.exists("TTS Provider", provider_name):
+		provider_doc = frappe.get_doc("TTS Provider", provider_name)
+		provider_cls = PROVIDER_REGISTRY.get(provider_doc.provider_type)
+		if not provider_cls:
+			supported = ", ".join(sorted(PROVIDER_REGISTRY))
+			frappe.throw(
+				f"Unsupported TTS provider type '{provider_doc.provider_type}'. Supported: {supported}"
+			)
+		return provider_cls(settings=provider_doc)
 
 	provider_cls = PROVIDER_REGISTRY.get(provider_name)
 	if not provider_cls:

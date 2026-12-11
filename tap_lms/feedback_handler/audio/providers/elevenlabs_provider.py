@@ -47,17 +47,14 @@ class ElevenLabsTTSProvider(BaseTTSProvider):
 		return ElevenLabs(api_key=api_key)
 
 	def resolve_settings_config(self, settings, language_name: str) -> tuple[str, str, str, str]:
-		default_voice = (
-			(getattr(settings, "default_voice_id", "") or "").strip()
-			or DEFAULT_ELEVENLABS_VOICE_ID
+		default_voice = self.get_setting_str(
+			settings, "default_voice", "default_voice_id", fallback=DEFAULT_ELEVENLABS_VOICE_ID
 		)
-		default_model = (
-			(getattr(settings, "default_model_id", "") or "").strip()
-			or DEFAULT_ELEVENLABS_MODEL_ID
+		default_model = self.get_setting_str(
+			settings, "default_model", "default_model_id", fallback=DEFAULT_ELEVENLABS_MODEL_ID
 		)
-		output_format = (
-			(getattr(settings, "output_format", "") or "").strip()
-			or DEFAULT_ELEVENLABS_OUTPUT_FORMAT
+		output_format = self.get_setting_str(
+			settings, "output_format", fallback=DEFAULT_ELEVENLABS_OUTPUT_FORMAT
 		)
 		langcode, voice_id, model_id = self.resolve_voice_config(
 			settings=settings,

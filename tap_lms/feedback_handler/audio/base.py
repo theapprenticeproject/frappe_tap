@@ -27,19 +27,40 @@ class BaseTTSProvider(ABC):
 	default_language_fallback: str = "mr"
 	default_language_codes: dict[str, str] = {}
 
+	def __init__(self, settings=None):
+		self._settings = settings
+
 	def get_settings(self):
+		if self._settings is not None:
+			return self._settings
 		return frappe.get_single(self.settings_doctype)
 
+	def _settings_label(self, settings) -> str:
+		doctype = getattr(settings, "doctype", None)
+		name = getattr(settings, "name", None)
+		if doctype == "TTS Provider" and name:
+			return f"TTS Provider '{name}'"
+		return self.settings_doctype
+
+	@staticmethod
+	def get_setting_str(settings, *fieldnames: str, fallback: str = "") -> str:
+		for fieldname in fieldnames:
+			value = (getattr(settings, fieldname, "") or "").strip()
+			if value:
+				return value
+		return fallback
+
 	def require_enabled_api_key(self, settings) -> str:
+		label = self._settings_label(settings)
 		if not getattr(settings, "enabled", 0):
 			frappe.throw(
-				f"{self.provider_name} TTS is not enabled. Enable it in {self.settings_doctype}."
+				f"{self.provider_name} TTS is not enabled. Enable it in {label}."
 			)
 
 		api_key = settings.get_password("api_key")
 		if not api_key:
 			frappe.throw(
-				f"{self.provider_name} API key is not configured. Add it in {self.settings_doctype}."
+				f"{self.provider_name} API key is not configured. Add it in {label}."
 			)
 		return api_key
 

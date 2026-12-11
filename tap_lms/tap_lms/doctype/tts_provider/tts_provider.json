@@ -1,0 +1,168 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:provider_name",
+ "creation": "2026-12-11 08:30:00.000000",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "provider_name",
+  "provider_type",
+  "enabled",
+  "api_key",
+  "api_url",
+  "defaults_section",
+  "default_model",
+  "default_voice",
+  "column_break_1",
+  "output_format",
+  "audio_container",
+  "sample_rate",
+  "encoding",
+  "timeout_seconds",
+  "voices_section",
+  "voices"
+ ],
+ "fields": [
+  {
+   "description": "Unique name for this TTS provider configuration (e.g., Gnani, ElevenLabs, Gnani Hindi).",
+   "fieldname": "provider_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Provider Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Backend adapter used to call this provider's API.",
+   "fieldname": "provider_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Provider Type",
+   "options": "ElevenLabs\nGnani",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "API Key",
+   "mandatory_depends_on": "eval:doc.enabled"
+  },
+  {
+   "depends_on": "eval:doc.provider_type=='Gnani'",
+   "description": "Gnani Vachana TTS REST inference endpoint (defaults to https://api.vachana.ai/api/v1/tts/inference).",
+   "fieldname": "api_url",
+   "fieldtype": "Data",
+   "label": "Inference API URL"
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Model, Voice & Audio Defaults"
+  },
+  {
+   "description": "Default model (e.g., eleven_v3 for ElevenLabs, timbre-v3.0 for Gnani).",
+   "fieldname": "default_model",
+   "fieldtype": "Data",
+   "label": "Default Model"
+  },
+  {
+   "description": "Fallback voice ID or speaker (e.g., Y8AULI9gwzMzFX41r7IP for ElevenLabs, Shivani for Gnani).",
+   "fieldname": "default_voice",
+   "fieldtype": "Data",
+   "label": "Default Voice"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "mp3_44100_128",
+   "depends_on": "eval:doc.provider_type=='ElevenLabs'",
+   "description": "Audio output format passed to ElevenLabs text_to_speech.convert.",
+   "fieldname": "output_format",
+   "fieldtype": "Select",
+   "label": "Output Format",
+   "options": "mp3_44100_128\nmp3_44100_64\nmp3_22050_32\npcm_16000\npcm_22050\npcm_24000\npcm_44100"
+  },
+  {
+   "default": "mp3",
+   "depends_on": "eval:doc.provider_type=='Gnani'",
+   "description": "Audio container requested in audio_config.container.",
+   "fieldname": "audio_container",
+   "fieldtype": "Select",
+   "label": "Audio Container",
+   "options": "mp3\nwav\nogg"
+  },
+  {
+   "default": "48000",
+   "depends_on": "eval:doc.provider_type=='Gnani'",
+   "description": "Output sample rate in Hz requested in audio_config.sample_rate.",
+   "fieldname": "sample_rate",
+   "fieldtype": "Select",
+   "label": "Sample Rate (Hz)",
+   "options": "48000\n24000\n16000\n8000"
+  },
+  {
+   "default": "",
+   "depends_on": "eval:doc.provider_type=='Gnani'",
+   "description": "Optional audio_config.encoding value (e.g., linear_pcm for wav).",
+   "fieldname": "encoding",
+   "fieldtype": "Data",
+   "label": "Audio Encoding (Optional)"
+  },
+  {
+   "default": "30",
+   "depends_on": "eval:doc.provider_type=='Gnani'",
+   "description": "HTTP request timeout in seconds.",
+   "fieldname": "timeout_seconds",
+   "fieldtype": "Int",
+   "label": "Request Timeout (Seconds)"
+  },
+  {
+   "fieldname": "voices_section",
+   "fieldtype": "Section Break",
+   "label": "Per-Language Voices"
+  },
+  {
+   "description": "Per-language voice, language-code, and model overrides. Enabled rows override Default Voice / Default Model.",
+   "fieldname": "voices",
+   "fieldtype": "Table",
+   "label": "Voices",
+   "options": "TTS Voice Mapping"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-11 08:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tap Lms",
+ "name": "TTS Provider",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
