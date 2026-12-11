@@ -1,0 +1,71 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-08 16:45:00.000000",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "provider",
+  "fallback_provider",
+  "gcs_settings_name"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "description": "Master switch for dynamic audio feedback generation.",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable TTS"
+  },
+  {
+   "default": "",
+   "description": "Primary TTS provider record used to generate feedback audio. Leave blank to fall back to ElevenLabs Settings.",
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Active TTS Provider",
+   "options": "TTS Provider"
+  },
+  {
+   "default": "",
+   "description": "Optional fallback TTS provider record used if the primary provider fails.",
+   "fieldname": "fallback_provider",
+   "fieldtype": "Link",
+   "label": "Fallback TTS Provider",
+   "options": "TTS Provider"
+  },
+  {
+   "description": "Optional GCS Settings record for uploaded feedback audio. Leave blank to use the default (cloud-file-storage-481507-Public).",
+   "fieldname": "gcs_settings_name",
+   "fieldtype": "Link",
+   "label": "GCS Settings",
+   "options": "GCS Settings"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-08 16:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tap Lms",
+ "name": "TTS Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

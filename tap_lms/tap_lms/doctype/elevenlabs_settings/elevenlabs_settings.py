@@ -3,7 +3,10 @@
 
 from frappe.model.document import Document
 
+from tap_lms.feedback_handler.audio.base import validate_voice_mappings
+
 
 class ElevenLabsSettings(Document):
-	pass
+	def validate(self):
+		validate_voice_mappings(self.get("voices") or [])
 

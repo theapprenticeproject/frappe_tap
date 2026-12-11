@@ -8,7 +8,13 @@
  "engine": "InnoDB",
  "field_order": [
   "enabled",
-  "api_key"
+  "api_key",
+  "defaults_section",
+  "default_model_id",
+  "default_voice_id",
+  "output_format",
+  "voices_section",
+  "voices"
  ],
  "fields": [
   {
@@ -21,7 +27,46 @@
    "fieldname": "api_key",
    "fieldtype": "Password",
    "label": "ElevenLabs API Key",
-   "reqd": 1
+   "mandatory_depends_on": "eval:doc.enabled"
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Model & Voice Defaults"
+  },
+  {
+   "default": "eleven_v3",
+   "description": "Default ElevenLabs model ID (e.g., eleven_v3, eleven_multilingual_v2).",
+   "fieldname": "default_model_id",
+   "fieldtype": "Data",
+   "label": "Default Model ID"
+  },
+  {
+   "default": "Y8AULI9gwzMzFX41r7IP",
+   "description": "Fallback ElevenLabs voice ID when a language has no row in Per-Language Voices.",
+   "fieldname": "default_voice_id",
+   "fieldtype": "Data",
+   "label": "Default Voice ID"
+  },
+  {
+   "default": "mp3_44100_128",
+   "description": "Audio output format passed to ElevenLabs text_to_speech.convert.",
+   "fieldname": "output_format",
+   "fieldtype": "Select",
+   "label": "Output Format",
+   "options": "mp3_44100_128\nmp3_44100_64\nmp3_22050_32\npcm_16000\npcm_22050\npcm_24000\npcm_44100"
+  },
+  {
+   "fieldname": "voices_section",
+   "fieldtype": "Section Break",
+   "label": "Per-Language Voices"
+  },
+  {
+   "description": "Per-language voice, language-code, and model overrides. Enabled rows override Default Voice ID / Default Model ID.",
+   "fieldname": "voices",
+   "fieldtype": "Table",
+   "label": "Voices",
+   "options": "TTS Voice Mapping"
   }
  ],
  "index_web_pages_for_search": 1,
