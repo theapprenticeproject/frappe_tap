@@ -59,7 +59,7 @@ SCHOOL_STATE_LANGUAGE_MAP = {
     "UTTAR PRADESH": "Hindi",
     "DELHI": "Hinglish",
     "TELANGANA": "Telugu",
-    "UTTARAKHAND": "Hindi",
+    "UTTARAKHAND": "Hindi_UK",
 }
 
 SCHOOL_FLOW_REGISTRATION_CITIES = { }
