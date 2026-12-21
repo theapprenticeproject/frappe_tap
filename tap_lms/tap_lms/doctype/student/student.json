@@ -47,6 +47,7 @@
   "integration_column_break",
   "profile_id",
   "swiftchat_id",
+  "greeting_audio_url",
   "data_quality_section",
   "data_mismatch",
   "peer_groups",
@@ -243,6 +244,13 @@
    "fieldname": "swiftchat_id",
    "fieldtype": "Data",
    "label": "SwiftChat ID"
+  },
+  {
+   "description": "Public GCS audio URL containing the student's personalized name greeting.",
+   "fieldname": "greeting_audio_url",
+   "fieldtype": "Data",
+   "label": "Greeting Audio URL",
+   "length": 500
   },
   {
    "fieldname": "data_quality_section",

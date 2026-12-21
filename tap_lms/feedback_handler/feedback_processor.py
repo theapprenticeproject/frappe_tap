@@ -1,13 +1,15 @@
-##git
 import json
-import os
 import re
 from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 import frappe
-from tap_lms.feedback_handler.audio_creation import generate_feedback_audio
+from tap_lms.utils.audio_stitcher import (
+    build_stitched_audio_object_name,
+    is_valid_audio_url,
+    stitch_audio_urls,
+)
+from tap_lms.utils.greeting_audio import ensure_student_greeting_audio
 
-_STOCK_FEEDBACK_CACHE: Optional[Dict[str, Any]] = None
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
@@ -19,65 +21,6 @@ def _strip_control_chars(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _strip_control_chars(v) for k, v in value.items()}
     return value
-
-
-def _load_stock_feedback_data() -> Dict[str, Any]:
-    global _STOCK_FEEDBACK_CACHE
-    if _STOCK_FEEDBACK_CACHE is not None:
-        return _STOCK_FEEDBACK_CACHE
-
-    data_path = os.path.join(os.path.dirname(__file__), "stock_feedback_and_audio.json")
-    try:
-        with open(data_path, "r", encoding="utf-8") as file:
-            _STOCK_FEEDBACK_CACHE = json.load(file)
-    except FileNotFoundError:
-        frappe.logger().error(f"Stock feedback file not found at {data_path}")
-        _STOCK_FEEDBACK_CACHE = {}
-    except json.JSONDecodeError as exc:
-        frappe.logger().error(f"Invalid JSON in stock feedback file: {exc}")
-        _STOCK_FEEDBACK_CACHE = {}
-
-    return _STOCK_FEEDBACK_CACHE
-
-
-def get_stock_feedback_and_audio(plagiarism_status: str, translation_language: str) -> Dict[str, Optional[str]]:
-    status_to_message_type = {
-        "Flagged - AI Generated": "invalid_submission_ai",
-        "Flagged - Peer Plagiarism": "invalid_submission_peer_plagiarism",
-        "Flagged - Self Plagiarism": "invalid_submission_self_plagiarism",
-        "Flagged - Exact Match": "invalid_submission_peer_plagiarism",
-        "Flagged - Near Duplicate": "invalid_submission_peer_plagiarism",
-        "Flagged - Semantic Match": "invalid_submission_peer_plagiarism",
-        "Flagged - Reference Plagiarism" : "invalid_submission_reference_plagiarism",
-        "system_error": "resend_technical_issue",
-        "requirements_mismatch": "invalid_submission_wrong_work",
-        "resend_unclear_photo": "resend_technical_issue",
-    }
-    print(f"Getting stock feedback for plagiarism status: {plagiarism_status} and language: {translation_language}")
-
-    message_type = status_to_message_type.get(plagiarism_status)
-    if not message_type or not translation_language:
-        return {"translated_feedback": None, "audio_feedback_url": None}
-
-    stock_data = _load_stock_feedback_data()
-    language_entries = None
-
-    for language_name, entries in stock_data.items():
-        if language_name.lower() == translation_language.lower():
-            language_entries = entries
-            break
-
-    if not language_entries:
-        return {"translated_feedback": None, "audio_feedback_url": None}
-
-    for entry in language_entries:
-        if entry.get("message_type") == message_type:
-            return {
-                "translated_feedback": entry.get("translated_feedback"),
-                "audio_feedback_url": entry.get("stock_audio_feedback_url"),
-            }
-
-    return {"translated_feedback": None, "audio_feedback_url": None}
 
 
 
@@ -122,10 +65,36 @@ class FeedbackProcessor:
             {"status": "Failed", "failure_reason": error_message[:500]},
         )
 
-    def _use_stock(self, key, reason, translation_language):
-        frappe.logger().info(f"Using stock audio feedback for submission due to {reason}.")
-        fb = get_stock_feedback_and_audio(key, translation_language)
-        return fb.get("translated_feedback"), fb.get("audio_feedback_url", "")
+    def _resolve_student_greeting_url(
+        self, student_id: Optional[str], translation_language: str
+    ) -> Optional[str]:
+        return ensure_student_greeting_audio(student_id, translation_language)
+
+    def _resolve_final_audio_url(
+        self,
+        submission_id: str,
+        student_id: Optional[str],
+        translation_language: str,
+        rag_audio_url: Optional[str],
+    ) -> str:
+        if not is_valid_audio_url(rag_audio_url):
+            return "Null"
+
+        clean_rag_url = rag_audio_url.strip()
+        greeting_url = self._resolve_student_greeting_url(student_id, translation_language)
+        if not is_valid_audio_url(greeting_url):
+            return clean_rag_url
+
+        try:
+            object_name = build_stitched_audio_object_name(
+                "audio_feedback", submission_id, f"feedback_{submission_id}.mp3"
+            )
+            return stitch_audio_urls([greeting_url, clean_rag_url], object_name=object_name)
+        except Exception as exc:
+            frappe.logger().error(
+                f"Failed to stitch greeting and feedback audio for submission {submission_id}: {exc}"
+            )
+            return clean_rag_url
 
     def update_submission(self, message_data: Dict[str, Any]) -> None:
         submission_id = message_data["submission_id"]
@@ -169,51 +138,21 @@ class FeedbackProcessor:
                 )
 
 
-        # Extract translated feedback and language
+        # Extract translated feedback, language, and pre-resolved feedback audio URL from RAG
         overall_feedback_translated = feedback_data.get("overall_feedback_translated", "")
         translation_language = feedback_data.get("translation_language", "English")
-        print("plag status:", plagiarism_status)    
-        # Generate audio feedback if translated text and language are provided
-        audio_feedback_url = ""
-
-        #using stock feedback and audio for flagged submissions and certain error cases to 
-        #ensure appropriate messaging and avoid repeated TTS generation 
-
-        if "Flagged" in plagiarism_status:
-            overall_feedback_translated, audio_feedback_url = self._use_stock(plagiarism_status, f"plagiarism status: {plagiarism_status}", translation_language)
-        elif "system error" in overall_feedback_translated.lower():
-            overall_feedback_translated, audio_feedback_url = self._use_stock("resend_unclear_photo", "system error in feedback", translation_language)
-        elif "submission does not match assignment requirements" in overall_feedback_translated.lower():
-            overall_feedback_translated, audio_feedback_url = self._use_stock("requirements_mismatch", "requirements mismatch in feedback", translation_language)
-
-        # Creating TTS for valid submissions and feedback.
-        else:
-            try:
-                overall_feedback_translated = feedback_data.get("overall_feedback_translated", "")
-                frappe.logger().info(
-                    f"Generating audio feedback for submission {submission_id} "
-                    f"in language {translation_language}"
-                )
-
-                audio_feedback_url = generate_feedback_audio(
-                    text=overall_feedback_translated,
-                    language_name=translation_language,
-                    submission_id=submission_id,
-                    tone=None
-                )
-
-                frappe.logger().info(
-                    f"Audio feedback generated successfully for submission {submission_id}: {audio_feedback_url}"
-                )
-            except Exception as e:
-                frappe.logger().error(
-                    f"Failed to generate audio feedback for submission {submission_id}: {str(e)}"
-                )
-                # Continue without audio - don't fail the entire submission update
-                audio_feedback_url = "Null"
-
-        if not audio_feedback_url:
-            audio_feedback_url = "Null"
+        rag_audio_url = (
+            feedback_data.get("feedback_audio_url")
+            or feedback_data.get("audio_feedback_url")
+            or ""
+        )
+        student_id = message_data.get("student_id") or getattr(submission, "student", None)
+        audio_feedback_url = self._resolve_final_audio_url(
+            submission_id=submission_id,
+            student_id=student_id,
+            translation_language=translation_language,
+            rag_audio_url=rag_audio_url,
+        )
 
         update_data = {
             "status": "Completed",
