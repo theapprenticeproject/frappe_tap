@@ -13,7 +13,14 @@ app_license = "MIT"
 # Document Events
 doc_events = {
     "School": {
-        "before_save": "tap_lms.tap_lms.doctype.school.school.before_save"
+        "before_save": "tap_lms.tap_lms.doctype.school.school.before_save",
+        "on_update": "tap_lms.tap_events.competition.on_school_update",
+    },
+    "Student": {
+        "on_update": "tap_lms.tap_events.competition.on_person_update",
+    },
+    "Teacher": {
+        "on_update": "tap_lms.tap_events.competition.on_person_update",
     },
 
 }

@@ -1,0 +1,74 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-18 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "batch_event_name",
+  "date_of_joining",
+  "school_competition_name",
+  "points",
+  "school_category",
+  "enroll_students",
+  "enroll_teachers"
+ ],
+ "fields": [
+  {
+   "fieldname": "batch_event_name",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Batch Event Name",
+   "options": "Batch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_of_joining",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date of Joining"
+  },
+  {
+   "fieldname": "school_competition_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "School Competition Name"
+  },
+  {
+   "fieldname": "points",
+   "fieldtype": "Int",
+   "label": "Points"
+  },
+  {
+   "fieldname": "school_category",
+   "fieldtype": "Data",
+   "label": "School Category"
+  },
+  {
+   "default": "0",
+   "fieldname": "enroll_students",
+   "fieldtype": "Check",
+   "label": "Enroll Students"
+  },
+  {
+   "default": "0",
+   "fieldname": "enroll_teachers",
+   "fieldtype": "Check",
+   "label": "Enroll Teachers"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-22 00:00:01.000000",
+ "modified_by": "Administrator",
+ "module": "Tap Lms",
+ "name": "School Event Enrollment",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

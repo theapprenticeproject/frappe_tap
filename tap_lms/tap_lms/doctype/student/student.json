@@ -37,6 +37,7 @@
   "whatsapp_consent",
   "enrollment_section",
   "enrollment",
+  "event_enrollments",
   "preferences_section",
   "preferred_day",
   "preferences_column_break",
@@ -194,6 +195,12 @@
    "options": "Student Enrollment"
   },
   {
+   "fieldname": "event_enrollments",
+   "fieldtype": "Table",
+   "label": "Event Enrollments",
+   "options": "Student Event Enrollment"
+  },
+  {
    "fieldname": "preferences_section",
    "fieldtype": "Section Break",
    "label": "Preferences"
@@ -275,7 +282,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-05-14 15:21:07.838053",
+ "modified": "2026-12-22 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tap Lms",
  "name": "Student",

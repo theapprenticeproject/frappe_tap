@@ -25,6 +25,7 @@ from tap_lms.utils.google_drive_helper import (
     extract_google_drive_file_id as _extract_google_drive_file_id,
     upload_bytes_to_google_drive as _upload_bytes_to_google_drive,
 )
+from tap_lms.tap_events.competition import enroll_in_active_events
 from tap_lms.tap_lms.doctype.student.student import BLOCKED_BATCH_ID
 
 
@@ -1555,6 +1556,8 @@ def _insert_enrollments(import_date: date, import_user: str) -> dict:
         "import_user": import_user,
         "import_date": import_date,
     })
+    for student_id in frappe.db.sql_list("SELECT DISTINCT student_id FROM tmp_student_import_enrollment_to_insert"):
+        enroll_in_active_events("Student", student_id)
     frappe.db.sql("""
         INSERT INTO tmp_student_import_success (
             source_tab,

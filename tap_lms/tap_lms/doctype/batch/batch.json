@@ -109,7 +109,7 @@
    "fieldname": "program_type",
    "fieldtype": "Select",
    "label": "Program Type",
-   "options": "Summer\nRegular"
+   "options": "Summer\nRegular\nEvent\nCompetition"
   },
   {
    "fieldname": "total_weeks",
@@ -130,7 +130,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-26 00:00:00.000000",
+ "modified": "2026-12-23 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tap Lms",
  "name": "Batch",

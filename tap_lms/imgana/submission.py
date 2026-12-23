@@ -372,6 +372,28 @@ def submission_feedback(submission_id):
         return {"error": "An error occurred while checking submission status"}
 
 
+def _increment_enrollment_submissions(submission_doc):
+    """Add 1 to submissions on the student's enrollment in the latest batch of the assignment's program."""
+    frappe.db.sql(
+        """
+        UPDATE "tabStudent Enrollment"
+        SET submissions = submissions + 1
+        WHERE name = (
+            SELECT se.name
+            FROM "tabStudent Enrollment" se
+            JOIN "tabBatch" b ON b.name = se.batch
+            JOIN "tabAssignment" a ON a.program = b.program
+            WHERE se.parenttype = 'Student'
+              AND se.parent = %(student)s
+              AND a.name = %(assignment)s
+            ORDER BY b.start_date DESC
+            LIMIT 1
+        )
+        """,
+        {"student": submission_doc.student_id, "assignment": submission_doc.assign_id},
+    )
+
+
 def process_submission_async(submission_id, raw_submission=None, submission_url=None):
     """
     Normalize the raw submission, upload WhatsApp URL media to GCS, then
@@ -444,6 +466,7 @@ def process_submission_async(submission_id, raw_submission=None, submission_url=
         submission_doc.status = "Processing"
         _set_if_field(submission_doc, "upload_error_log", None)
         submission_doc.save(ignore_permissions=True)
+        _increment_enrollment_submissions(submission_doc)
         frappe.db.commit()
         frappe.logger("submission").info(
             f"Async processing saved: submission_id={submission_id}, "

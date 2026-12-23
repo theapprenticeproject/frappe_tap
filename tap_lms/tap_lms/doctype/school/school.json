@@ -27,6 +27,7 @@
   "country",  
   "section_break_mjsn",
   "batch_enrollments",
+  "event_enrollments",
   "headmaster_name",
   "headmaster_phone",
   "is_tfi",
@@ -121,6 +122,12 @@
    "options": "School Batch Enrollment"
   },
   {
+   "fieldname": "event_enrollments",
+   "fieldtype": "Table",
+   "label": "School Event Enrollment",
+   "options": "School Event Enrollment"
+  },
+  {
    "fieldname": "headmaster_name",
    "fieldtype": "Data",
    "label": "Headmaster Name"
@@ -202,7 +209,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-10-04 00:06:03.476988",
+ "modified": "2026-12-18 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tap Lms",
  "name": "School",
