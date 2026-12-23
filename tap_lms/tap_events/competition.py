@@ -24,8 +24,10 @@ def check_competition_enrollment(competition_name, school_id=None, student_phone
         {"parenttype": "School", "parent": school_id, "batch_event_name": competition_name},
         "school_competition_name",
     )
+    if not school_competition_name:
+        return _respond(200, {"enrolled": False, "message": "School not enrolled in competition"})
     _respond(200, {
-        "enrolled": bool(school_competition_name),
+        "enrolled": True,
         "school_name": school.name1,
         "school_city": school.city,
         "school_state": school.state,
